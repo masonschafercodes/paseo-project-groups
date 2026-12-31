@@ -1,0 +1,12 @@
+{
+  "id": "project-groups",
+  "name": "Project Groups",
+  "description": "Paseo sidebar view that groups related projects above their workspaces.",
+  "media": [
+    "assets/sidebar-dark.png",
+    "assets/editor-dark.png"
+  ],
+  "requirements": {
+    "paseo": ">=0.23.2"
+  }
+}
