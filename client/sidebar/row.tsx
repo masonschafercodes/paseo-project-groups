@@ -29,7 +29,7 @@ interface RowProps extends Pick<PressableProps, "aria-expanded" | "aria-selected
   children: ReactNode;
   count?: string | null;
   status?: ReactNode;
-  action?: RowAction;
+  actions?: RowAction[];
   filled?: boolean;
   marked?: boolean;
   paddingVertical?: number;
@@ -44,7 +44,7 @@ export function Row({
   children,
   count,
   status,
-  action,
+  actions = [],
   filled = false,
   marked = false,
   paddingVertical = 0,
@@ -54,15 +54,11 @@ export function Row({
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [pressed, setPressed] = useState(false);
-  const revealsAction =
-    hovered || focused || metrics.alwaysShowActions || Boolean(action?.alwaysVisible);
-  const showsAction = revealsAction || Boolean(action?.pending);
-  const countText = count ? (
-    <Text style={{ ...metrics.secondaryText, color: theme.colors.foregroundMuted, marginLeft: 4 }}>
-      {count}
-    </Text>
-  ) : null;
-  const actionSlot = action ? <View style={{ width: metrics.actionWidth }} /> : null;
+  const showsActions =
+    hovered ||
+    focused ||
+    metrics.alwaysShowActions ||
+    actions.some((action) => action.alwaysVisible || action.pending);
   const pointerHandlers = {
     onHoverIn: () => setHovered(true),
     onHoverOut: () => setHovered(false),
@@ -100,12 +96,23 @@ export function Row({
           </View>
         ) : null}
         <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
-        {showsAction ? countText : actionSlot}
-        {showsAction ? actionSlot : countText}
+        {count ? (
+          <Text
+            style={{
+              ...metrics.secondaryText,
+              color: theme.colors.foregroundMuted,
+              marginLeft: 4,
+            }}
+          >
+            {count}
+          </Text>
+        ) : null}
+        {showsActions ? <View style={{ width: metrics.actionWidth * actions.length }} /> : null}
         <View style={{ width: SLOT_SIZE, marginLeft: 4, alignItems: "center" }}>{status}</View>
       </Pressable>
-      {action ? (
+      {actions.map((action, index) => (
         <Pressable
+          key={action.icon}
           {...pointerHandlers}
           accessibilityRole="button"
           accessibilityLabel={action.label}
@@ -117,11 +124,12 @@ export function Row({
               position: "absolute",
               top: 0,
               bottom: 0,
-              right: ROW_PADDING + SLOT_SIZE,
+              right: ROW_PADDING + SLOT_SIZE + metrics.actionWidth * (actions.length - 1 - index),
               width: metrics.actionWidth,
               alignItems: "center",
               justifyContent: "center",
-              opacity: action.pending ? 0.5 : showsAction ? 1 : 0,
+              opacity: action.pending ? 0.5 : showsActions ? 1 : 0,
+              pointerEvents: showsActions ? "auto" : "none",
             },
             focusRing(theme),
           ]}
@@ -132,7 +140,7 @@ export function Row({
             color={hovered ? theme.colors.foreground : theme.colors.foregroundMuted}
           />
         </Pressable>
-      ) : null}
+      ))}
       {marked ? (
         <View
           style={{

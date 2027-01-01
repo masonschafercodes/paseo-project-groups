@@ -102,7 +102,7 @@ Use one vertical `ScrollView`. Leave the root background transparent so Paseo's 
 | Project and workspace text | starts at x = 36 (slot + gap 8) |
 | Group and Pinned text | starts at x = 12 |
 | Status slot | 16 wide, right edge 12 from the sidebar edge; always reserved |
-| Action slot (pin, +) | 24 wide, directly left of the status slot |
+| Action slot (pin, archive, +) | 24 wide each, directly left of the status slot; takes space only while showing |
 | Primary text | size `P = theme.fontSize?.base ?? 14`, line height `P + 6` |
 | Secondary text | size `S = theme.fontSize?.sm ?? 12`, line height `S + 4` |
 
@@ -116,13 +116,13 @@ The project and workspace text column shrinks (`flex: 1, minWidth: 0`); slots do
 | Group | none | Name, secondary size, weight 600, `foregroundMuted`; 4 gap; chevron 12 | rollup |
 | Project | `ProjectIcon` 16 | Name, primary, weight 600, `foreground`; 4 gap; chevron 12 | + button, rollup |
 | "No project" | `Folder` 16, `foregroundMuted` | `No project`, as a project name; chevron | rollup only |
-| Workspace | empty slot | Title, primary, weight 400, `foreground` | pin button, status |
-| Pinned workspace | empty slot | Title, then second line: project name or `No project`, secondary, `foregroundMuted` | unpin button, status |
+| Workspace | empty slot | Title, primary, weight 400, `foreground` | pin and archive buttons, status |
+| Pinned workspace | empty slot | Title, then second line: project name or `No project`, secondary, `foregroundMuted` | unpin and archive buttons, status |
 | Pinned heading | none | `Pinned`, same as a group, no chevron, not pressable | none |
 
 - Chevron: `ChevronDown` open, `ChevronRight` closed, `foregroundMuted`, always visible. It follows the name and never truncates; the name shrinks instead.
 - Pinned rows have 4 vertical padding around their two lines.
-- Rollup count: secondary size, `foregroundMuted`, 4 left of the icon. It uses the action slot when no action is showing; when the + button shows, the count sits left of the +. The title does not shift between the two.
+- Rollup count: secondary size, `foregroundMuted`, 4 left of the icon. When the + button shows, the count sits left of the +.
 - Every group after the first section has a 1px `border` line above it, full width, with 8 above and 4 below.
 
 ### Interaction states
@@ -151,14 +151,15 @@ The project and workspace text column shrinks (`flex: 1, minWidth: 0`); slots do
 | + on a project | `openProject` |
 | Workspace row | `openWorkspace` |
 | Pin / unpin | `setPinned(true / false)` |
+| Archive | `archive()` without force. If the host returns warnings, nothing has changed: list them in a dialog titled `Archive "{title}"?` with `Cancel` and `Archive anyway`, which archives with force. |
 | Edit groups | `client.openSettings("groups")`, then `dismiss()` |
 
 - The row and its action button are **sibling** pressables. Never nest one inside the other: it is invalid on web and breaks keyboard use.
 - Track hover with `onHoverIn`/`onHoverOut` on both siblings, so the button stays visible as the pointer moves onto it.
-- Keep the action button mounted and focusable at rest with opacity 0, so Tab can reach it and nothing shifts.
+- Keep action buttons mounted and focusable at rest with opacity 0, so Tab can reach them. They ignore the pointer until they show, so a tap can't archive by accident. Showing them may shorten the title but never moves it.
 - When `layout.compact` is true or `layout.platform` is not `web`, action buttons are always visible and 44 wide.
 
-Action icons, size 14, `foregroundMuted`, `foreground` on hover: `Plus` (new workspace), `Pin` (pin), `PinOff` (unpin).
+Action icons, size 14, `foregroundMuted`, `foreground` on hover: `Plus` (new workspace), `Pin` (pin), `PinOff` (unpin), `Archive` (archive).
 
 ### Keyboard
 
@@ -194,6 +195,8 @@ Test string: `Detect the runtime version from server config and restart`. It tru
 | No hosts | `No host connected.` |
 | Pin fails | Toast error: `Couldn't pin "{title}". Try again.` The row does not move. |
 | Unpin fails | Toast error: `Couldn't unpin "{title}". Try again.` |
+| Archived | Toast: `Archived "{title}".` |
+| Archive fails | Toast error: `Couldn't archive "{title}". Try again.` |
 | Collapse save fails | Keep the new state on screen. Toast error, once per app session: `Couldn't save which sections are closed.` |
 | View throws | Paseo's own placeholder with "Use default view". Nothing to build. |
 
@@ -307,6 +310,7 @@ There are no groups on first run or after a reset, so every project starts in Ge
 | Workspace | button, `aria-current` when active | `{title}, {spoken status}`; pinned rows add `, {project name}` |
 | Archiving workspace | button, `disabled` | `{title}, archiving` |
 | Pin / unpin | button | `Pin {title}` / `Unpin {title}` |
+| Archive | button | `Archive {title}` |
 | Pinned heading | header | `Pinned` |
 | Empty group row | button | `Add projects to {name}` |
 | Edit groups | button | `Edit groups` |

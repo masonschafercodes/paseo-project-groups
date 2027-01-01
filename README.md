@@ -41,6 +41,7 @@ Paseo organizes work as project → workspace. When several projects belong toge
 - **Assign a project once.** Its workspaces, including new ones, follow it into the group.
 - **See what needs you.** Status sits in one column on the right. A closed group or project shows its most urgent status, with a count when several workspaces share it.
 - **Rows stay put.** Workspaces are listed newest first and don't move when their status changes.
+- **Pin and archive from the row.** Hover a workspace to pin or archive it. Paseo warns you first if archiving would lose work or stop an agent.
 - **Nothing gets lost.** Unassigned projects, and workspaces without a project, appear under General.
 
 The plugin runs locally and sends no data to outside services.

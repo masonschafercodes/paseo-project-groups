@@ -5,7 +5,7 @@ import { Text, View } from "react-native";
 import { projectKey } from "../../shared/project-key";
 import { groupSettings } from "../../shared/settings";
 import { compareProjects } from "../model/ordering";
-import { ConfirmModal } from "./confirm-modal";
+import { ConfirmModal } from "../ui/confirm-modal";
 import { GroupsSection } from "./groups-section";
 import { ProjectsSection } from "./projects-section";
 import { SaveFailedRow } from "./save-failed-row";

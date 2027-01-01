@@ -7,6 +7,9 @@ const host = vi.hoisted(() => ({
   groupReads: 0,
   groupReadFails: false,
   closed: [] as string[],
+  archiveCalls: [] as unknown[],
+  archiveResults: [] as unknown[],
+  toasts: [] as string[],
 }));
 
 vi.mock("react-native", () => ({
@@ -20,7 +23,13 @@ vi.mock("react-native", () => ({
 vi.mock("@getpaseo/plugin/client/ui", () => ({
   Icon: "Icon",
   ProjectIcon: "ProjectIcon",
-  useToast: () => ({ show: () => {}, error: () => {} }),
+  Modal: Object.assign(({ children }: { children: unknown }) => children, {
+    Content: "ModalContent",
+  }),
+  useToast: () => ({
+    show: (message: string) => host.toasts.push(message),
+    error: (message: string) => host.toasts.push(message),
+  }),
 }));
 
 vi.mock("@getpaseo/plugin/client", async () => {
@@ -67,7 +76,16 @@ vi.mock("@getpaseo/plugin/client", async () => {
     useSettings: (definition: { id: string }) =>
       definition.id === "groups" ? useGroupSettings() : collapsed(),
     useHosts: () => [{ serverId: "h", status: "online" }],
-    usePaseo: () => ({}),
+    usePaseo: () => ({
+      workspaces: {
+        ref: () => ({
+          archive: async (options: unknown) => {
+            host.archiveCalls.push(options);
+            return host.archiveResults.shift();
+          },
+        }),
+      },
+    }),
     useProjects: () => [project.ref],
     useProject: (_ref: unknown, select: (value: typeof project) => unknown) => select(project),
     useWorkspace: (target: { id: string }, select: (value: Item) => unknown) =>
@@ -137,6 +155,7 @@ async function press(text: string) {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   Object.assign(host, { groupReads: 0, groupReadFails: false, closed: [] });
+  Object.assign(host, { archiveCalls: [], archiveResults: [], toasts: [] });
 });
 
 afterEach(() => act(() => renderer.unmount()));
@@ -191,8 +210,55 @@ describe("sidebar view accessibility and rollup", () => {
           return props.style?.width === 24 ? "action slot" : "other";
         })
         .filter((name) => name !== "other");
-    expect(order()).toEqual(["action slot", "count"]);
+    expect(order()).toEqual(["count"]);
     await act(async () => row().props.onHoverIn());
     expect(order()).toEqual(["count", "action slot"]);
+  });
+});
+
+describe("archiving a workspace", () => {
+  const archived = { archivedAt: "2026-01-01T00:00:00Z", error: null };
+  const blocked = { archivedAt: null, error: null, warnings: [{ message: "Uncommitted changes" }] };
+
+  async function pressLabel(label: string) {
+    await act(async () => pressables(label)[0]!.props.onPress());
+    await settle();
+  }
+
+  it("archives without forcing when nothing would be lost", async () => {
+    host.archiveResults = [archived];
+    await renderSidebar();
+    await pressLabel("Archive Loose");
+    expect(host.archiveCalls).toEqual([undefined]);
+    expect(host.toasts).toEqual(['Archived "Loose".']);
+  });
+
+  it("forces only after the warnings are confirmed", async () => {
+    host.archiveResults = [blocked, archived];
+    await renderSidebar();
+    await pressLabel("Archive Loose");
+    expect(shows("Uncommitted changes")).toBe(true);
+    expect(host.archiveCalls).toEqual([undefined]);
+
+    await press("Archive anyway");
+    expect(host.archiveCalls).toEqual([undefined, { force: true }]);
+    expect(shows("Uncommitted changes")).toBe(false);
+  });
+
+  it("changes nothing when the warnings are cancelled", async () => {
+    host.archiveResults = [blocked];
+    await renderSidebar();
+    await pressLabel("Archive Loose");
+    await press("Cancel");
+    expect(host.archiveCalls).toHaveLength(1);
+    expect(shows("Uncommitted changes")).toBe(false);
+    expect(host.toasts).toEqual([]);
+  });
+
+  it("reports a host error", async () => {
+    host.archiveResults = [{ archivedAt: null, error: "busy" }];
+    await renderSidebar();
+    await pressLabel("Archive Loose");
+    expect(host.toasts).toEqual(['Couldn\'t archive "Loose". Try again.']);
   });
 });
