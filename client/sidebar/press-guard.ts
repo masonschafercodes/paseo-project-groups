@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 
-const DOUBLE_CLICK_MS = 500;
+const DOUBLE_CLICK_MS = 800;
 let ignorePressesUntil = 0;
 
 export function unlessGuarded(onPress: () => void): () => void {
