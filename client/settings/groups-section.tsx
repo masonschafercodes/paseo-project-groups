@@ -16,7 +16,7 @@ import {
   renameGroup,
   storedAssignmentCount,
 } from "../model/group-edits";
-import { ConfirmModal } from "./confirm-modal";
+import { ConfirmModal } from "../ui/confirm-modal";
 import { CreateGroupRow } from "./create-group-row";
 import { GroupRow, type Direction, type RenameDraft } from "./group-row";
 import { SaveFailedRow } from "./save-failed-row";

@@ -4,11 +4,13 @@ import { useState } from "react";
 import { Text } from "react-native";
 import { displayTitle } from "../model/ordering";
 import { STATUS } from "../model/status";
+import { ConfirmModal } from "../ui/confirm-modal";
 import { DecorativeIcon } from "../ui/decorative-icon";
 import { currentItemProps } from "../web";
 import { useSidebar } from "./context";
 import { Row, type RowAction } from "./row";
 import { StatusIcon } from "./row-content";
+import { useArchive } from "./use-archive";
 
 function usePin(reference: WorkspaceRef, title: string) {
   const paseo = usePaseo();
@@ -43,52 +45,75 @@ export function WorkspaceRow({
     projectName: snapshot.project ? snapshot.projectDisplayName : null,
   }));
   const pin = usePin(reference, workspace?.title ?? "");
+  const archiver = useArchive(reference, workspace?.title ?? "", workspace !== null);
   if (!workspace) return null;
   const { title, indicator, archiving } = workspace;
   const projectName = workspace.projectName ?? "No project";
   const active = reference.key === activeWorkspaceKey;
   const description = archiving ? "archiving" : STATUS[indicator].spoken;
-  const action: RowAction = {
-    icon: inPinned ? "PinOff" : "Pin",
-    label: `${inPinned ? "Unpin" : "Pin"} ${title}`,
-    pending: pin.pending,
-    onPress: () => void pin.setPinned(!inPinned),
-  };
+  const actions: RowAction[] = [
+    {
+      icon: inPinned ? "PinOff" : "Pin",
+      label: `${inPinned ? "Unpin" : "Pin"} ${title}`,
+      pending: pin.pending,
+      onPress: () => void pin.setPinned(!inPinned),
+    },
+    {
+      icon: "Archive",
+      label: `Archive ${title}`,
+      pending: archiver.pending,
+      onPress: () => void archiver.archive(),
+    },
+  ];
   return (
-    <Row
-      label={[title, description, ...(inPinned ? [projectName] : [])].join(", ")}
-      {...currentItemProps(active)}
-      disabled={archiving}
-      filled={active}
-      marked={active}
-      paddingVertical={inPinned ? 4 : 0}
-      action={archiving ? undefined : action}
-      status={
-        archiving ? (
-          <DecorativeIcon name="Archive" size={14} color={theme.colors.foregroundMuted} />
-        ) : (
-          <StatusIcon indicator={indicator} />
-        )
-      }
-      onPress={() => navigation.openWorkspace(reference)}
-    >
-      <Text
-        numberOfLines={1}
-        style={{
-          ...metrics.primaryText,
-          color: archiving ? theme.colors.foregroundMuted : theme.colors.foreground,
-        }}
+    <>
+      <Row
+        label={[title, description, ...(inPinned ? [projectName] : [])].join(", ")}
+        {...currentItemProps(active)}
+        disabled={archiving}
+        filled={active}
+        marked={active}
+        paddingVertical={inPinned ? 4 : 0}
+        actions={archiving ? [] : actions}
+        status={
+          archiving ? (
+            <DecorativeIcon name="Archive" size={14} color={theme.colors.foregroundMuted} />
+          ) : (
+            <StatusIcon indicator={indicator} />
+          )
+        }
+        onPress={() => navigation.openWorkspace(reference)}
       >
-        {title}
-      </Text>
-      {inPinned ? (
         <Text
           numberOfLines={1}
-          style={{ ...metrics.secondaryText, color: theme.colors.foregroundMuted }}
+          style={{
+            ...metrics.primaryText,
+            color: archiving ? theme.colors.foregroundMuted : theme.colors.foreground,
+          }}
         >
-          {projectName}
+          {title}
         </Text>
+        {inPinned ? (
+          <Text
+            numberOfLines={1}
+            style={{ ...metrics.secondaryText, color: theme.colors.foregroundMuted }}
+          >
+            {projectName}
+          </Text>
+        ) : null}
+      </Row>
+      {archiver.warnings.length > 0 ? (
+        <ConfirmModal
+          open
+          title={`Archive "${title}"?`}
+          body={archiver.warnings.join("\n")}
+          confirmLabel="Archive anyway"
+          onConfirm={() => void archiver.archiveAnyway()}
+          onClose={archiver.cancel}
+          theme={theme}
+          compact={metrics.compact}
+        />
       ) : null}
-    </Row>
+    </>
   );
 }

@@ -67,12 +67,14 @@ export function ProjectSection({ entry }: { entry: SidebarProject }) {
         leading={<ProjectIcon project={entry.project} size={16} />}
         marked={!open && containsActive}
         {...summaryProps(summary)}
-        action={{
-          icon: "Plus",
-          label: `New workspace in ${name}`,
-          onPress: newWorkspace,
-          alwaysVisible: !hasWorkspaces,
-        }}
+        actions={[
+          {
+            icon: "Plus",
+            label: `New workspace in ${name}`,
+            onPress: newWorkspace,
+            alwaysVisible: !hasWorkspaces,
+          },
+        ]}
         onPress={hasWorkspaces ? () => toggle(sectionKey) : newWorkspace}
       >
         <SectionTitle

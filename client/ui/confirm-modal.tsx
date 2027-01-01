@@ -1,7 +1,7 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Modal } from "@getpaseo/plugin/client/ui";
 import { Text, View } from "react-native";
-import { TextButton } from "../ui/text-button";
+import { TextButton } from "./text-button";
 
 export function ConfirmModal({
   open,
