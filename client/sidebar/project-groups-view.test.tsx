@@ -112,7 +112,8 @@ vi.mock("@getpaseo/plugin/client", async () => {
   };
 });
 
-const View = createProjectGroupsView(() => {});
+const openGroupSettings = vi.fn();
+const View = createProjectGroupsView(openGroupSettings);
 let renderer: ReactTestRenderer;
 
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
@@ -243,17 +244,23 @@ describe("archiving a workspace", () => {
     vi.restoreAllMocks();
   });
 
-  it("ignores a second click that lands on the next row", async () => {
+  it("ignores a second click on whatever slides under the pointer", async () => {
+    openGroupSettings.mockClear();
     host.archiveResults = [archived, archived];
     await renderSidebar();
     await pressLabel("Archive In project");
     expect(pressables("Archive In project")).toHaveLength(0);
     await pressLabel("Archive Also in project");
+    await pressLabel("Edit groups");
     expect(host.archivedIds).toEqual(["1"]);
+    expect(openGroupSettings).not.toHaveBeenCalled();
 
     passDoubleClickGuard();
     await pressLabel("Archive Also in project");
     expect(host.archivedIds).toEqual(["1", "2"]);
+    passDoubleClickGuard();
+    await pressLabel("Edit groups");
+    expect(openGroupSettings).toHaveBeenCalledOnce();
   });
 
   it("archives without forcing when nothing would be lost", async () => {

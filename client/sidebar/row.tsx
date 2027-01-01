@@ -11,6 +11,7 @@ import { DecorativeIcon } from "../ui/decorative-icon";
 import { focusRing, ROW_PADDING, SLOT_GAP, SLOT_SIZE } from "../ui/metrics";
 import { isKeyboardFocus } from "../web";
 import { useSidebar } from "./context";
+import { unlessGuarded } from "./press-guard";
 
 export interface RowAction {
   icon: string;
@@ -75,7 +76,7 @@ export function Row({
         accessibilityLabel={label}
         aria-disabled={disabled}
         disabled={disabled}
-        onPress={onPress}
+        onPress={unlessGuarded(onPress)}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
         style={[
@@ -118,7 +119,7 @@ export function Row({
           accessibilityLabel={action.label}
           aria-disabled={action.pending}
           disabled={action.pending}
-          onPress={action.onPress}
+          onPress={unlessGuarded(action.onPress)}
           style={[
             {
               position: "absolute",
