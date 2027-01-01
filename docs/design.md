@@ -151,7 +151,7 @@ The project and workspace text column shrinks (`flex: 1, minWidth: 0`); slots do
 | + on a project | `openProject` |
 | Workspace row | `openWorkspace` |
 | Pin / unpin | `setPinned(true / false)` |
-| Archive | `archive()` without force. If the host returns warnings, nothing has changed: list them in a dialog titled `Archive "{title}"?` with `Cancel` and `Archive anyway`, which archives with force. |
+| Archive | `archive()` without force. For 800 ms after an archived row disappears, ignore further archive presses, so a double click can't archive the row that slides into its place. If the host returns warnings, nothing has changed: list them in a dialog titled `Archive "{title}"?` with `Cancel` and `Archive anyway`, which archives with force. |
 | Edit groups | `client.openSettings("groups")`, then `dismiss()` |
 
 - The row and its action button are **sibling** pressables. Never nest one inside the other: it is invalid on web and breaks keyboard use.

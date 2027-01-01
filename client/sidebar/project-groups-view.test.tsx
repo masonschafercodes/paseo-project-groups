@@ -7,6 +7,7 @@ const host = vi.hoisted(() => ({
   groupReads: 0,
   groupReadFails: false,
   closed: [] as string[],
+  archivedIds: [] as string[],
   archiveCalls: [] as unknown[],
   archiveResults: [] as unknown[],
   toasts: [] as string[],
@@ -78,10 +79,12 @@ vi.mock("@getpaseo/plugin/client", async () => {
     useHosts: () => [{ serverId: "h", status: "online" }],
     usePaseo: () => ({
       workspaces: {
-        ref: () => ({
+        ref: (target: { id: string }) => ({
           archive: async (options: unknown) => {
             host.archiveCalls.push(options);
-            return host.archiveResults.shift();
+            const result = host.archiveResults.shift() as { archivedAt: string | null };
+            if (result.archivedAt) host.archivedIds.push(target.id);
+            return result;
           },
         }),
       },
@@ -89,7 +92,9 @@ vi.mock("@getpaseo/plugin/client", async () => {
     useProjects: () => [project.ref],
     useProject: (_ref: unknown, select: (value: typeof project) => unknown) => select(project),
     useWorkspace: (target: { id: string }, select: (value: Item) => unknown) =>
-      select(workspaces.find((item) => item.id === target.id)!),
+      host.archivedIds.includes(target.id)
+        ? null
+        : select(workspaces.find((item) => item.id === target.id)!),
     useWorkspaces: (query: {
       where(item: Item): boolean;
       groupBy?(item: Item): string[];
@@ -155,7 +160,7 @@ async function press(text: string) {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   Object.assign(host, { groupReads: 0, groupReadFails: false, closed: [] });
-  Object.assign(host, { archiveCalls: [], archiveResults: [], toasts: [] });
+  Object.assign(host, { archivedIds: [], archiveCalls: [], archiveResults: [], toasts: [] });
 });
 
 afterEach(() => act(() => renderer.unmount()));
@@ -224,6 +229,32 @@ describe("archiving a workspace", () => {
     await act(async () => pressables(label)[0]!.props.onPress());
     await settle();
   }
+
+  const realNow = Date.now;
+  let skippedMs = 0;
+  const passDoubleClickGuard = () => (skippedMs += 1000);
+
+  beforeEach(() => {
+    passDoubleClickGuard();
+    vi.spyOn(Date, "now").mockImplementation(() => realNow() + skippedMs);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("ignores a second click that lands on the next row", async () => {
+    host.archiveResults = [archived, archived];
+    await renderSidebar();
+    await pressLabel("Archive In project");
+    expect(pressables("Archive In project")).toHaveLength(0);
+    await pressLabel("Archive Also in project");
+    expect(host.archivedIds).toEqual(["1"]);
+
+    passDoubleClickGuard();
+    await pressLabel("Archive Also in project");
+    expect(host.archivedIds).toEqual(["1", "2"]);
+  });
 
   it("archives without forcing when nothing would be lost", async () => {
     host.archiveResults = [archived];

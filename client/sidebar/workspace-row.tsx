@@ -45,7 +45,7 @@ export function WorkspaceRow({
     projectName: snapshot.project ? snapshot.projectDisplayName : null,
   }));
   const pin = usePin(reference, workspace?.title ?? "");
-  const archiver = useArchive(reference, workspace?.title ?? "");
+  const archiver = useArchive(reference, workspace?.title ?? "", workspace !== null);
   if (!workspace) return null;
   const { title, indicator, archiving } = workspace;
   const projectName = workspace.projectName ?? "No project";
